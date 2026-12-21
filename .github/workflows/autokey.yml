@@ -1,0 +1,110 @@
+name: Polion Auto Key
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+permissions: {}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Auto key
+        env:
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+        run: |
+          node <<'POLION_EOF'
+          
+          if (!globalThis.crypto) globalThis.crypto = require("crypto").webcrypto;
+          const DESC = "Polion Hub CONFIG (jangan dihapus)";
+          const HOOK_RE = /^https:\/\/(?:ptb\.|canary\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+(?:\?.*)?$/;
+          const H = { Authorization: "Bearer " + process.env.GIST_TOKEN, Accept: "application/vnd.github+json", "Content-Type": "application/json", "User-Agent": "polion-autokey" };
+          const gh = async (p, o) => { const r = await fetch("https://api.github.com" + p, { ...(o || {}), headers: H }); if (!r.ok) throw new Error(p + " " + r.status + " " + (await r.text()).slice(0, 120)); return r.json(); };
+          const now = () => Math.floor(Date.now() / 1000);
+          function randKey() {
+            const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+            const a = new Uint32Array(10); crypto.getRandomValues(a);
+            const s = Array.from(a, n => chars[n % chars.length]).join("");
+            return "POL-" + s.slice(0, 5) + "-" + s.slice(5);
+          }
+          function fmtDur(sec) {
+            if (sec % 86400 === 0) return (sec / 86400) + " hari";
+            if (sec % 3600 === 0) return (sec / 3600) + " jam";
+            if (sec % 60 === 0) return (sec / 60) + " menit";
+            return sec + " detik";
+          }
+          function buildPayloads(hook, key, exp, durLabel) {
+            function sub(t) {
+              return String(t || "").split("{key}").join(key).split("{duration}").join(durLabel)
+                .split("{expR}").join("<t:" + exp + ":R>").split("{expF}").join("<t:" + exp + ":F>");
+            }
+            const mode = hook.mode || "both";
+            const parts = [];
+            const head = sub(hook.header);
+            if (head) parts.push(head);
+            parts.push(mode === "mobile" ? "`" + key + "`" : "```\n" + key + "\n```");
+            [hook.l1, hook.l2, hook.l3].forEach(function (l) { const v = sub(l); if (v) parts.push(v); });
+            const texts = [parts.join("\n").slice(0, 1990)];
+            if (mode !== "pc") texts.push(key);
+            return texts.map(function (c) {
+              const p = { content: c, username: hook.name || "Polion Hub", allowed_mentions: { parse: [] } };
+              if (hook.avatar) p.avatar_url = hook.avatar;
+              return p;
+            });
+          }
+          async function postHook(url, payloads) {
+            for (let i = 0; i < payloads.length; i++) {
+              for (let t = 0; t < 3; t++) {
+                const r = await fetch(url + (url.includes("?") ? "&" : "?") + "wait=false", {
+                  method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payloads[i])
+                });
+                if (r.status === 429) {
+                  let ra = 1; try { ra = (await r.json()).retry_after || 1; } catch (e) {}
+                  await new Promise(function (x) { setTimeout(x, ra * 1000 + 200); });
+                  continue;
+                }
+                if (!r.ok) throw new Error("Webhook " + r.status + ": " + (await r.text()).slice(0, 100));
+                break;
+              }
+              await new Promise(function (x) { setTimeout(x, 700); });
+            }
+          }
+          (async () => {
+            const list = await gh("/gists?per_page=100");
+            const cg = list.find(g => g.description === DESC);
+            if (!cg) { console.log("Config gist belum ada. Simpan pengaturan di panel dulu."); return; }
+            const full = await gh("/gists/" + cg.id);
+            const cfg = JSON.parse(full.files["config.json"].content);
+            const a = cfg.auto || {}, hook = cfg.hook || {};
+            if (!a.create && !a.post) { console.log("Auto mati."); return; }
+            const t = now();
+            if (t < (a.nextRun || 0)) { console.log("Belum waktunya, sisa " + ((a.nextRun || 0) - t) + " detik"); return; }
+            if (!cfg.keysGistId) throw new Error("keysGistId kosong, simpan pengaturan di panel.");
+            const durSec = Math.max(60, Math.round((a.durValue || 24) * (a.durUnit || 3600)));
+            const intSec = a.sameInterval === false ? Math.max(60, Math.round((a.intValue || 24) * (a.intUnit || 3600))) : durSec;
+            const kg = await gh("/gists/" + cfg.keysGistId);
+            let data = { keys: [] };
+            try { data = JSON.parse(kg.files["keys.json"].content); } catch (e) {}
+            data.keys = data.keys || [];
+            let changed = false;
+            if (a.cleanExpired !== false) { const n = data.keys.length; data.keys = data.keys.filter(k => k.exp > t); changed = n !== data.keys.length; }
+            let key = "", exp = 0, label = fmtDur(durSec);
+            if (a.create) {
+              do { key = randKey(); } while (data.keys.some(k => k.key === key));
+              exp = t + durSec; data.keys.push({ key, exp, created: t, note: "auto" }); changed = true;
+            } else {
+              const act = data.keys.filter(k => k.exp > t).sort((x, y) => y.exp - x.exp)[0];
+              if (act) { key = act.key; exp = act.exp; label = fmtDur(Math.max(60, exp - t)); }
+            }
+            if (changed) await gh("/gists/" + cfg.keysGistId, { method: "PATCH", body: JSON.stringify({ files: { "keys.json": { content: JSON.stringify(data, null, 1) } } }) });
+            let err = "";
+            if (a.post && key) {
+              try {
+                if (!HOOK_RE.test(hook.url || "")) throw new Error("Webhook URL tidak valid");
+                await postHook(hook.url, buildPayloads(hook, key, exp, label));
+              } catch (e) { err = String(e.message || e).slice(0, 200); console.error(err); }
+            }
+            cfg.auto.nextRun = t + intSec; cfg.auto.lastRun = t; cfg.auto.lastKey = key; cfg.auto.lastError = err;
+            await gh("/gists/" + cg.id, { method: "PATCH", body: JSON.stringify({ files: { "config.json": { content: JSON.stringify(cfg, null, 1) } } }) });
+            console.log("Selesai. Key: " + key + (err ? " (webhook gagal)" : ""));
+          })().catch(e => { console.error(e); process.exit(1); });
+          POLION_EOF
