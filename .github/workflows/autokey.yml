@@ -4,6 +4,7 @@ on:
     - cron: "*/5 * * * *"
   workflow_dispatch:
 permissions: {}
+concurrency: polion-autokey
 jobs:
   run:
     runs-on: ubuntu-latest
@@ -19,7 +20,6 @@ jobs:
           const HOOK_RE = /^https:\/\/(?:ptb\.|canary\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+(?:\?.*)?$/;
           const H = { Authorization: "Bearer " + process.env.GIST_TOKEN, Accept: "application/vnd.github+json", "Content-Type": "application/json", "User-Agent": "polion-autokey" };
           const gh = async (p, o) => { const r = await fetch("https://api.github.com" + p, { ...(o || {}), headers: H }); if (!r.ok) throw new Error(p + " " + r.status + " " + (await r.text()).slice(0, 120)); return r.json(); };
-          const now = () => Math.floor(Date.now() / 1000);
           function randKey() {
             const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
             const a = new Uint32Array(10); crypto.getRandomValues(a);
@@ -68,43 +68,48 @@ jobs:
               await new Promise(function (x) { setTimeout(x, 700); });
             }
           }
-          (async () => {
-            const list = await gh("/gists?per_page=100");
-            const cg = list.find(g => g.description === DESC);
-            if (!cg) { console.log("Config gist belum ada. Simpan pengaturan di panel dulu."); return; }
-            const full = await gh("/gists/" + cg.id);
-            const cfg = JSON.parse(full.files["config.json"].content);
+          const parseStock = t => [...new Set(String(t || "").split(/\r?\n/).map(x => x.trim()).filter(x => x && x[0] !== "#"))];
+          const stockFile = list => ({ content: "# stok key Polion Hub\n" + list.join("\n") + "\n" });
+          async function runAuto(cfgId, force) {
+            const cg = await gh("/gists/" + cfgId);
+            const cfg = JSON.parse(cg.files["config.json"].content);
             const a = cfg.auto || {}, hook = cfg.hook || {};
-            if (!a.create && !a.post) { console.log("Auto mati."); return; }
-            const t = now();
-            if (t < (a.nextRun || 0)) { console.log("Belum waktunya, sisa " + ((a.nextRun || 0) - t) + " detik"); return; }
+            if (!force && !a.on) return "Auto mati.";
             if (!cfg.keysGistId) throw new Error("keysGistId kosong, simpan pengaturan di panel.");
-            const durSec = Math.max(60, Math.round((a.durValue || 24) * (a.durUnit || 3600)));
-            const intSec = a.sameInterval === false ? Math.max(60, Math.round((a.intValue || 24) * (a.intUnit || 3600))) : durSec;
             const kg = await gh("/gists/" + cfg.keysGistId);
-            let data = { keys: [] };
-            try { data = JSON.parse(kg.files["keys.json"].content); } catch (e) {}
-            data.keys = data.keys || [];
-            let changed = false;
-            if (a.cleanExpired !== false) { const n = data.keys.length; data.keys = data.keys.filter(k => k.exp > t); changed = n !== data.keys.length; }
-            let key = "", exp = 0, label = fmtDur(durSec);
-            if (a.create) {
-              do { key = randKey(); } while (data.keys.some(k => k.key === key));
-              exp = t + durSec; data.keys.push({ key, exp, created: t, note: "auto" }); changed = true;
-            } else {
-              const act = data.keys.filter(k => k.exp > t).sort((x, y) => y.exp - x.exp)[0];
-              if (act) { key = act.key; exp = act.exp; label = fmtDur(Math.max(60, exp - t)); }
+            let keys = kg.files["keys.json"] ? JSON.parse(kg.files["keys.json"].content).keys || [] : [];
+            const t = Math.floor(Date.now() / 1000);
+            let cur = keys.filter(k => k.note === "auto" && k.exp > t).sort((x, y) => y.exp - x.exp)[0];
+            const retry = !!cur && a.pending === cur.key;
+            if (cur && !retry && !force) return "Key auto masih aktif.";
+            const files = {};
+            const saveCfg = () => { files["config.json"] = { content: JSON.stringify(cfg, null, 1) }; return gh("/gists/" + cfgId, { method: "PATCH", body: JSON.stringify({ files }) }); };
+            if (force || !retry) {
+              const used = a.used || [];
+              const stock = parseStock(cg.files["filekey.txt"] && cg.files["filekey.txt"].content)
+                .filter(k => !used.includes(k) && !keys.some(x => x.key === k));
+              let key = stock.shift();
+              if (!key && a.empty === "random") key = randKey();
+              if (!key) { a.lastError = "Stok habis"; await saveCfg(); return "Stok habis, isi filekey.txt dulu."; }
+              cur = { key, exp: t + Math.max(60, Math.round((a.durValue || 24) * (a.durUnit || 3600))), created: t, note: "auto" };
+              if (a.cleanExpired !== false) keys = keys.filter(k => k.exp > t);
+              keys.push(cur);
+              await gh("/gists/" + cfg.keysGistId, { method: "PATCH", body: JSON.stringify({ files: { "keys.json": { content: JSON.stringify({ keys }, null, 1) } } }) });
+              a.used = used.concat(key).slice(-500); a.pending = key; a.lastKey = key; a.lastRun = t;
+              files["filekey.txt"] = stockFile(stock);
+              await saveCfg();
             }
-            if (changed) await gh("/gists/" + cfg.keysGistId, { method: "PATCH", body: JSON.stringify({ files: { "keys.json": { content: JSON.stringify(data, null, 1) } } }) });
-            let err = "";
-            if (a.post && key) {
-              try {
-                if (!HOOK_RE.test(hook.url || "")) throw new Error("Webhook URL tidak valid");
-                await postHook(hook.url, buildPayloads(hook, key, exp, label));
-              } catch (e) { err = String(e.message || e).slice(0, 200); console.error(err); }
-            }
-            cfg.auto.nextRun = t + intSec; cfg.auto.lastRun = t; cfg.auto.lastKey = key; cfg.auto.lastError = err;
-            await gh("/gists/" + cg.id, { method: "PATCH", body: JSON.stringify({ files: { "config.json": { content: JSON.stringify(cfg, null, 1) } } }) });
-            console.log("Selesai. Key: " + key + (err ? " (webhook gagal)" : ""));
+            try {
+              if (!HOOK_RE.test(hook.url || "")) throw new Error("Webhook URL tidak valid");
+              await postHook(hook.url, buildPayloads(hook, cur.key, cur.exp, fmtDur(cur.exp - cur.created)));
+              a.pending = ""; a.lastError = "";
+            } catch (e) { a.lastError = String(e.message || e).slice(0, 200); }
+            await saveCfg();
+            return a.lastError ? "Key dibuat, webhook gagal: " + a.lastError : "Key terkirim: " + cur.key;
+          }
+          (async () => {
+            const cg = (await gh("/gists?per_page=100")).find(g => g.description === DESC);
+            if (!cg) return console.log("Config gist belum ada. Simpan pengaturan di panel dulu.");
+            console.log((await runAuto(cg.id, false)).replace(/POL-[\w-]+|: .*$/g, ""));
           })().catch(e => { console.error(e); process.exit(1); });
           POLION_EOF
