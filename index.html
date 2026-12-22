@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Polion Admin</title>
+<style>
+  :root { --card:rgba(24,24,36,.72); --line:rgba(255,255,255,.12); --txt:#f2f2f7; --mut:#a3a3b5; --ok:#2fa866; --bad:#d6453a; --acc:#7b6cff; --warn:#e0a030; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; }
+  body { color:var(--txt); font:15px/1.4 system-ui,-apple-system,sans-serif; padding:14px 14px 90px; max-width:600px; margin-inline:auto; }
+  .bgimg { position:fixed; inset:0; z-index:-1; background:#0b0b12 url("https://files.catbox.moe/obsw9w.jpg") center/cover no-repeat; }
+  .bgimg::after { content:""; position:absolute; inset:0; background:linear-gradient(rgba(8,8,14,.62),rgba(8,8,14,.88)); }
+  h1 { font-size:21px; margin:6px 0 2px; letter-spacing:.3px; }
+  h2 { font-size:15px; margin:0 0 10px; }
+  .sub { color:var(--mut); font-size:13px; margin:0 0 14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:12px; backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); }
+  input,select { width:100%; padding:10px 11px; border-radius:9px; border:1px solid var(--line); background:rgba(10,10,18,.7); color:var(--txt); font-size:15px; }
+  input::placeholder { color:#7d7d90; }
+  label { display:block; font-size:12px; color:var(--mut); margin:8px 0 4px; }
+  button { padding:10px 14px; border:0; border-radius:9px; background:var(--acc); color:#fff; font-size:14px; font-weight:600; cursor:pointer; }
+  button.ok { background:var(--ok); } button.bad { background:var(--bad); } button.warn { background:var(--warn); color:#111; } button.ghost { background:rgba(255,255,255,.12); }
+  button.sm { padding:7px 10px; font-size:13px; }
+  button:disabled { opacity:.5; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .row > * { flex:1; min-width:0; }
+  .row > button { flex:0 0 auto; }
+  .grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:12px; }
+  .stat { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px; text-align:center; backdrop-filter:blur(10px); }
+  .stat b { display:block; font-size:22px; } .stat span { font-size:12px; color:var(--mut); }
+  .tabs { display:flex; gap:6px; margin-bottom:12px; }
+  .tabs button { flex:1; background:rgba(255,255,255,.1); }
+  .tabs button.on { background:var(--acc); }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; margin:6px 0; }
+  .chip { padding:6px 10px; font-size:13px; background:rgba(255,255,255,.12); border-radius:999px; }
+  .chip.on { background:var(--acc); }
+  .item { border:1px solid var(--line); border-radius:12px; padding:11px; margin-bottom:9px; background:rgba(10,10,18,.45); }
+  .itop { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px; }
+  .kcode { font:700 16px ui-monospace,monospace; word-break:break-all; }
+  .badge { font-size:12px; font-weight:700; padding:3px 8px; border-radius:999px; white-space:nowrap; background:var(--ok); }
+  .badge.exp { background:var(--bad); } .badge.low { background:var(--warn); color:#111; }
+  .mut { color:var(--mut); font-size:12px; }
+  .acts { display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; }
+  .user { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:9px 0; border-bottom:1px solid var(--line); }
+  .user span { word-break:break-all; }
+  code { display:block; background:rgba(10,10,18,.7); padding:8px; border-radius:8px; font-size:12px; word-break:break-all; margin:4px 0 8px; }
+  .hide { display:none !important; }
+  #msg { position:fixed; left:12px; right:12px; bottom:14px; padding:12px; border-radius:10px; background:#000; display:none; text-align:center; z-index:50; }
+  #modal { position:fixed; inset:0; background:rgba(0,0,0,.6); display:none; align-items:center; justify-content:center; padding:16px; z-index:40; }
+  #modal .box { width:100%; max-width:360px; background:#1b1b28; border:1px solid var(--line); border-radius:14px; padding:16px; }
+
+  textarea { width:100%; padding:10px 11px; border-radius:9px; border:1px solid var(--line); background:rgba(10,10,18,.7); color:var(--txt); font:14px/1.35 ui-monospace,monospace; resize:vertical; }
+  .sw { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:9px 0; border-bottom:1px solid var(--line); }
+  .sw:last-child { border-bottom:0; }
+  .sw small { display:block; color:var(--mut); font-size:12px; }
+  .tg { position:relative; width:50px; height:28px; flex:0 0 auto; }
+  .tg input { opacity:0; width:0; height:0; position:absolute; }
+  .tg i { position:absolute; inset:0; border-radius:999px; background:#4a4a5c; transition:.2s; }
+  .tg i::after { content:""; position:absolute; width:22px; height:22px; left:3px; top:3px; border-radius:50%; background:#fff; transition:.2s; }
+  .tg input:checked + i { background:var(--ok); }
+  .tg input:checked + i::after { transform:translateX(22px); }
+  .tb { display:flex; flex-wrap:wrap; gap:5px; margin:6px 0; }
+  .tb button { padding:6px 9px; font-size:13px; min-width:36px; background:rgba(255,255,255,.14); }
+  .dc { background:#313338; border-radius:10px; padding:10px 12px; color:#dbdee1; font:14px/1.4 system-ui,sans-serif; margin-top:8px; word-break:break-word; }
+  .dc .h1 { font-size:20px; font-weight:700; margin:4px 0; } .dc .h2 { font-size:17px; font-weight:700; margin:4px 0; } .dc .h3 { font-size:15px; font-weight:700; margin:3px 0; }
+  .dc .small { font-size:12px; color:#949ba4; } .dc .quote { border-left:4px solid #4e5058; padding-left:8px; }
+  .dc pre { background:#2b2d31; border:1px solid #1e1f22; border-radius:6px; padding:8px; margin:4px 0; font:13px ui-monospace,monospace; white-space:pre-wrap; }
+  .dc code { background:#2b2d31; border-radius:4px; padding:1px 5px; font:13px ui-monospace,monospace; }
+  .dc .sp { background:#1e1f22; color:#1e1f22; border-radius:3px; padding:0 3px; } .dc .sp:hover { color:#dbdee1; }
+  .dc .ts { background:rgba(255,255,255,.1); border-radius:3px; padding:0 3px; }
+  .dc .who { font-weight:700; color:#fff; margin-bottom:3px; font-size:14px; }
+  .yaml { background:rgba(10,10,18,.85); border:1px solid var(--line); border-radius:8px; padding:10px; font:11px/1.35 ui-monospace,monospace; max-height:220px; overflow:auto; white-space:pre; }
+  details { margin-top:10px; } summary { cursor:pointer; font-weight:600; padding:6px 0; }
+  ol.st { padding-left:18px; margin:6px 0; } ol.st li { margin-bottom:6px; }
+  .tpl { display:flex; justify-content:space-between; align-items:center; gap:6px; padding:8px 0; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  .tpl b { word-break:break-all; }
+  .tabs button { padding:10px 4px; font-size:13px; }
+</style>
+</head>
+<body>
+<div class="bgimg"></div>
+
+<h1>Polion Hub Admin</h1>
+<p class="sub">Kontrol key, waktu, dan whitelist</p>
+
+<!-- LOGIN -->
+<div class="card" id="setupCard">
+  <h2>Koneksi GitHub</h2>
+  <p class="mut">Token GitHub (scope <b>gist</b>) dan Gist ID. Kosongkan Gist ID kalau pertama kali, nanti dibuat otomatis.</p>
+  <label>GitHub token</label>
+  <input id="token" type="password" placeholder="ghp_..." autocomplete="off">
+  <label>Gist ID</label>
+  <input id="gistId" placeholder="(kosong = buat baru)" autocomplete="off">
+  <div class="row" style="margin-top:10px">
+    <button onclick="connect()">Hubungkan</button>
+    <button class="ghost" onclick="logout()">Logout</button>
+  </div>
+</div>
+
+<div id="panel" class="hide">
+  <div class="grid3">
+    <div class="stat"><b id="stActive">0</b><span>Key aktif</span></div>
+    <div class="stat"><b id="stExp">0</b><span>Expired</span></div>
+    <div class="stat"><b id="stUsers">0</b><span>User permanen</span></div>
+  </div>
+
+  <div class="tabs">
+    <button data-tab="keys" class="on">Keys</button>
+    <button data-tab="users">Users</button>
+    <button data-tab="auto">Auto Key</button>
+    <button data-tab="links">Links</button>
+  </div>
+
+  <!-- TAB KEYS -->
+  <div id="tab-keys">
+    <div class="card">
+      <h2>Buat key baru</h2>
+      <div class="chips" id="presets"></div>
+      <div class="row">
+        <div><label>Durasi</label><input id="kAmount" type="number" min="1" value="24" inputmode="numeric"></div>
+        <div><label>Satuan</label>
+          <select id="kUnit"><option value="60">Menit</option><option value="3600" selected>Jam</option><option value="86400">Hari</option></select>
+        </div>
+        <div><label>Jumlah key</label><input id="kCount" type="number" min="1" max="50" value="1" inputmode="numeric"></div>
+      </div>
+      <label>Catatan / nama pembeli (opsional)</label>
+      <input id="kNote" placeholder="misal: Budi">
+      <label>Key custom (opsional, hanya kalau jumlah 1)</label>
+      <input id="kCustom" placeholder="kosong = acak" autocapitalize="none">
+      <button class="ok" style="width:100%;margin-top:10px" onclick="createKeys()">Buat Key</button>
+    </div>
+
+    <div class="card">
+      <div class="itop"><h2 style="margin:0">Daftar key</h2>
+        <div class="row" style="flex:0 0 auto">
+          <button class="ghost sm" onclick="deleteExpired()">Hapus expired</button>
+          <button class="bad sm" onclick="deleteAllKeys()">Hapus semua</button>
+        </div>
+      </div>
+      <div id="keyList" style="margin-top:10px"></div>
+    </div>
+  </div>
+
+  <!-- TAB USERS -->
+  <div id="tab-users" class="hide">
+    <div class="card">
+      <h2>Tambah user (akses permanen, tanpa key)</h2>
+      <div class="row">
+        <input id="newUser" placeholder="username Roblox / User ID" autocapitalize="none">
+        <button class="ok" onclick="addUser()">Add</button>
+      </div>
+      <div id="users" style="margin-top:10px"></div>
+    </div>
+  </div>
+
+
+  <!-- TAB AUTO KEY -->
+  <div id="tab-auto" class="hide">
+    <div class="card">
+      <h2>Status</h2>
+      <div class="sw"><div>Auto Key<small>Tiap key expired, ambil key berikutnya dari stok dan kirim ke Discord</small></div><label class="tg"><input type="checkbox" id="aOn"><i></i></label></div>
+      <p class="mut" id="aStatus" style="margin:8px 0 0;white-space:pre-line"></p>
+    </div>
+
+    <div class="card">
+      <h2>Stok key (filekey.txt)</h2>
+      <p class="mut">1 key per baris, dipakai dari paling atas. Baris diawali # diabaikan.</p>
+      <textarea id="sStock" rows="7" placeholder="POL-AAAAA-11111"></textarea>
+      <label>Upload filekey.txt (ditambahkan ke daftar)</label>
+      <input id="sFile" type="file" accept=".txt,text/plain">
+      <div class="row">
+        <button class="ok" onclick="saveStock()">Simpan stok</button>
+        <button class="ghost" onclick="genStock()">+10 key acak</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Pengaturan</h2>
+      <div class="row">
+        <div><label>Durasi key</label><input id="aDurV" type="number" min="1" value="24" inputmode="numeric"></div>
+        <div><label>Satuan</label><select id="aDurU"><option value="60">Menit</option><option value="3600">Jam</option><option value="86400">Hari</option></select></div>
+      </div>
+      <label>Kalau stok habis</label>
+      <select id="aEmpty"><option value="stop">Berhenti sampai stok diisi</option><option value="random">Buat key acak</option></select>
+      <div class="sw"><div>Bersihkan key expired<small>Dihapus saat key baru dibuat</small></div><label class="tg"><input type="checkbox" id="aClean" checked><i></i></label></div>
+    </div>
+
+    <div class="card">
+      <h2>Discord Webhook</h2>
+      <label>Webhook URL</label>
+      <input id="hUrl" type="password" placeholder="https://discord.com/api/webhooks/..." autocomplete="off">
+      <div class="row">
+        <div><label>Nama bot</label><input id="hName" placeholder="Polion Hub"></div>
+        <div><label>Avatar URL (opsional)</label><input id="hAvatar" placeholder="https://..."></div>
+      </div>
+      <label>Mode copy</label>
+      <select id="hMode">
+        <option value="both">Keduanya (PC + Mobile)</option>
+        <option value="pc">PC copy (1 pesan, code block)</option>
+        <option value="mobile">Mobile copy (pesan info + pesan key polos)</option>
+      </select>
+      <p class="mut">PC: key di code block, ada tombol Copy saat kursor diarahkan ke kotak. Mobile: ada pesan terpisah isinya cuma key, tahan lama pesannya lalu pilih Copy Text.</p>
+    </div>
+
+    <div class="card">
+      <h2>Teks pesan</h2>
+      <div class="tb" id="fmtBar" onpointerdown="event.preventDefault()">
+        <button data-f="b"><b>B</b></button><button data-f="i"><i>I</i></button><button data-f="u"><u>U</u></button><button data-f="s"><s>S</s></button>
+        <button data-f="code">&lt;/&gt;</button><button data-f="sp">Spoiler</button>
+        <button data-f="h1">H1</button><button data-f="h2">H2</button><button data-f="h3">H3</button><button data-f="small">Kecil</button><button data-f="quote">Quote</button>
+      </div>
+      <div class="tb" id="phBar" onpointerdown="event.preventDefault()">
+        <button data-p="{duration}">{duration}</button><button data-p="{expR}">{expR}</button><button data-p="{expF}">{expF}</button><button data-p="{key}">{key}</button>
+      </div>
+      <p class="mut" style="margin:0 0 6px">Ketuk kolom teks dulu, lalu ketuk tombol format. {expR} = hitung mundur Discord, {expF} = tanggal & jam habis.</p>
+      <label>Teks atas (di atas key)</label>
+      <textarea id="hHead" class="fmtf" rows="2"></textarea>
+      <label>Key tampil di sini (otomatis)</label>
+      <input value="[ KEY ]" disabled>
+      <label>Baris 1 (bawah key)</label><textarea id="hL1" class="fmtf" rows="1"></textarea>
+      <label>Baris 2</label><textarea id="hL2" class="fmtf" rows="1"></textarea>
+      <label>Baris 3</label><textarea id="hL3" class="fmtf" rows="1"></textarea>
+      <label>Preview</label>
+      <div id="preview"></div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <button class="ok" onclick="saveAuto()">Simpan pengaturan</button>
+        <button class="ghost" onclick="testHook()">Tes webhook</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button class="warn" onclick="sendNow()">Kirim key berikutnya sekarang</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Template teks tersimpan</h2>
+      <div class="row">
+        <input id="tplName" placeholder="nama template">
+        <button class="ok" onclick="saveTpl()">Simpan baru</button>
+      </div>
+      <div id="tplList" style="margin-top:8px"></div>
+    </div>
+
+    <div class="card">
+      <h2>Setup auto (sekali saja)</h2>
+      <p class="mut">Panel ini cuma halaman web, jadi pengulangan otomatis dijalankan GitHub Actions (gratis).</p>
+      <ol class="st">
+        <li>Repo kamu: <b>Settings &gt; Secrets and variables &gt; Actions &gt; New repository secret</b>. Name: <code style="display:inline;padding:2px 6px">GIST_TOKEN</code>, isi dengan token GitHub kamu (yang scope gist).</li>
+        <li>Repo kamu: <b>Add file &gt; Create new file</b>. Nama file: <code style="display:inline;padding:2px 6px">.github/workflows/autokey.yml</code></li>
+        <li>Paste isi di bawah, lalu <b>Commit changes</b>.</li>
+        <li>Buka tab <b>Actions</b> di repo, klik workflow <b>Polion Auto Key</b>, lalu <b>Run workflow</b> sekali buat tes.</li>
+        <li>Selesai. Atur ON/OFF dan jam dari panel ini kapan saja.</li>
+      </ol>
+      <div class="row"><button class="ghost sm" onclick="copyText(genYaml())">Copy isi workflow</button></div>
+      <details><summary>Lihat isi workflow</summary><div class="yaml" id="yamlBox"></div></details>
+      <p class="mut">Kalau repo tidak ada aktivitas 60 hari, GitHub mematikan jadwalnya. Tinggal klik Enable workflow di tab Actions.</p>
+    </div>
+  </div>
+
+  <!-- TAB LINKS -->
+  <div id="tab-links" class="hide">
+    <div class="card">
+      <h2>Link untuk script</h2>
+      <p class="mut">KeyURL</p><code id="keyUrl"></code>
+      <button class="ghost sm" onclick="copyText($('keyUrl').textContent)">Copy KeyURL</button>
+      <p class="mut" style="margin-top:14px">PastebinWhitelistURL</p><code id="wlUrl"></code>
+      <button class="ghost sm" onclick="copyText($('wlUrl').textContent)">Copy WhitelistURL</button>
+      <p class="mut" style="margin-top:14px">Gist ID kamu</p><code id="gid"></code>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL WAKTU -->
+<div id="modal">
+  <div class="box">
+    <h2>Atur waktu key</h2>
+    <div class="kcode" id="mKey" style="margin-bottom:6px"></div>
+    <div class="row">
+      <div><label>Jumlah</label><input id="mAmount" type="number" min="1" value="1" inputmode="numeric"></div>
+      <div><label>Satuan</label>
+        <select id="mUnit"><option value="60">Menit</option><option value="3600" selected>Jam</option><option value="86400">Hari</option></select>
+      </div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button class="ok" onclick="applyTime(1)">+ Tambah</button>
+      <button class="warn" onclick="applyTime(-1)">- Kurangi</button>
+      <button class="ghost" onclick="closeModal()">Batal</button>
+    </div>
+    <p class="mut" style="margin-top:8px">Tambah waktu ke key yang sudah expired dihitung dari sekarang.</p>
+    <label>Ganti teks key</label>
+    <div class="row"><input id="mNew" autocapitalize="none"><button class="ok" onclick="renameKey()">Simpan key</button></div>
+  </div>
+</div>
+
+<div id="msg"></div>
+
+<script>
+// ==========================================
+// SETTING (boleh isi gistId. JANGAN isi token kalau repo public)
+// ==========================================
+const CONFIG = {
+  gistId: "",
+  token: ""
+};
+// ==========================================
+
+const API = "https://api.github.com";
+const PRESETS = [["1 jam",1,3600],["6 jam",6,3600],["12 jam",12,3600],["24 jam",24,3600],["3 hari",3,86400],["7 hari",7,86400],["30 hari",30,86400]];
+let S = { token:"", gistId:"", owner:"", keys:[], users:[] };
+let modalKey = null;
+
+const $ = id => document.getElementById(id);
+const nowSec = () => Math.floor(Date.now() / 1000);
+
+function toast(t, bad) {
+  const m = $("msg"); m.textContent = t; m.style.display = "block";
+  m.style.border = "1px solid " + (bad ? "#d6453a" : "#2fa866");
+  clearTimeout(m._t); m._t = setTimeout(() => m.style.display = "none", 2600);
+}
+function copyText(t) {
+  navigator.clipboard.writeText(t).then(() => toast("Tersalin"), () => toast("Gagal copy", true));
+}
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+async function gh(path, opts = {}) {
+  const r = await fetch(API + path, {
+    ...opts,
+    headers: {
+      "Authorization": "Bearer " + S.token,
+      "Accept": "application/vnd.github+json",
+      "Content-Type": "application/json"
+    }
+  });
+  if (!r.ok) throw new Error("GitHub " + r.status + ": " + (await r.text()).slice(0, 120));
+  return r.json();
+}
+function genRandomKey() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const a = new Uint32Array(10); crypto.getRandomValues(a);
+  const s = Array.from(a, n => chars[n % chars.length]).join("");
+  return "POL-" + s.slice(0, 5) + "-" + s.slice(5);
+}
+function fmtLeft(sec) {
+  if (sec <= 0) return "EXPIRED";
+  const d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+  const p = [];
+  if (d) p.push(d + "d");
+  if (d || h) p.push(h + "h");
+  p.push(m + "m");
+  if (!d) p.push(s + "s");
+  return p.join(" ");
+}
+const usersToText = list => "# Whitelist Polion Hub - 1 username/User ID per baris\n" + list.join("\n") + "\n";
+const parseUsers = t => t.split(/\r?\n/).map(s => s.trim()).filter(s => s && !s.startsWith("#"));
+async function fileText(f) {
+  if (!f) return "";
+  if (f.truncated && f.raw_url) return (await fetch(f.raw_url)).text();
+  return f.content || "";
+}
+
+// ---------- KONEKSI ----------
+async function connect() {
+  S.token = $("token").value.trim();
+  S.gistId = $("gistId").value.trim();
+  if (!S.token) return toast("Isi token dulu", true);
+  try {
+    if (!S.gistId) {
+      const g = await gh("/gists", {
+        method: "POST",
+        body: JSON.stringify({
+          description: "Polion Hub keys", public: false,
+          files: {
+            "keys.json": { content: JSON.stringify({ keys: [] }) },
+            "whitelist.txt": { content: usersToText([]) }
+          }
+        })
+      });
+      S.gistId = g.id;
+      toast("Gist dibuat otomatis");
+    }
+    localStorage.setItem("polion_admin", JSON.stringify({ token: S.token, gistId: S.gistId }));
+    await load();
+    loadConfig().catch(e => toast("Config: " + e.message, true));
+  } catch (e) { toast(e.message, true); }
+}
+
+async function load() {
+  const g = await gh("/gists/" + S.gistId);
+  S.owner = g.owner.login;
+  const f = g.files || {};
+  try { S.keys = JSON.parse(await fileText(f["keys.json"]) || "{}").keys || []; } catch { S.keys = []; }
+  S.users = parseUsers(await fileText(f["whitelist.txt"]));
+  render();
+}
+async function save(files) {
+  await gh("/gists/" + S.gistId, { method: "PATCH", body: JSON.stringify({ files }) });
+}
+// ambil data terbaru dulu, ubah, simpan (hindari menimpa perubahan lain)
+async function mutateKeys(fn) {
+  await load();
+  const res = fn(S.keys);
+  await save({ "keys.json": { content: JSON.stringify({ keys: S.keys }, null, 1) } });
+  render();
+  return res;
+}
+async function mutateUsers(fn) {
+  await load();
+  fn(S.users);
+  await save({ "whitelist.txt": { content: usersToText(S.users) } });
+  render();
+}
+function logout() { localStorage.removeItem("polion_admin"); location.reload(); }
+
+// ---------- KEYS ----------
+async function createKeys() {
+  const amount = parseFloat($("kAmount").value), unit = parseInt($("kUnit").value);
+  const count = Math.min(50, Math.max(1, parseInt($("kCount").value) || 1));
+  const note = $("kNote").value.trim(), custom = $("kCustom").value.trim();
+  if (!(amount > 0)) return toast("Durasi tidak valid", true);
+  if (custom && count > 1) return toast("Key custom hanya untuk jumlah 1", true);
+  try {
+    const made = await mutateKeys(keys => {
+      const out = [];
+      const exp = nowSec() + Math.round(amount * unit);
+      for (let i = 0; i < count; i++) {
+        let k = custom || genRandomKey();
+        if (keys.some(x => x.key === k)) { if (custom) throw new Error("Key sudah ada"); k = genRandomKey(); }
+        keys.push({ key: k, exp, created: nowSec(), note });
+        out.push(k);
+      }
+      return out;
+    });
+    $("kCustom").value = ""; $("kNote").value = "";
+    if (made.length === 1) { copyText(made[0]); toast("Key dibuat & disalin"); }
+    else { copyText(made.join("\n")); toast(made.length + " key dibuat & disalin"); }
+  } catch (e) { toast(e.message, true); }
+}
+function openModal(key) { modalKey = key; $("mKey").textContent = key; $("mNew").value = key; $("modal").style.display = "flex"; }
+function closeModal() { $("modal").style.display = "none"; modalKey = null; }
+async function applyTime(sign) {
+  const amount = parseFloat($("mAmount").value), unit = parseInt($("mUnit").value);
+  if (!(amount > 0) || !modalKey) return toast("Jumlah tidak valid", true);
+  const key = modalKey, delta = Math.round(amount * unit);
+  try {
+    await mutateKeys(keys => {
+      const k = keys.find(x => x.key === key);
+      if (!k) throw new Error("Key tidak ditemukan");
+      if (sign > 0) k.exp = Math.max(k.exp, nowSec()) + delta;
+      else k.exp = k.exp - delta;
+    });
+    closeModal(); toast(sign > 0 ? "Waktu ditambah" : "Waktu dikurangi");
+  } catch (e) { toast(e.message, true); }
+}
+
+async function renameKey() {
+  const nk = $("mNew").value.trim(), old = modalKey;
+  if (!nk || !old) return toast("Isi key baru", true);
+  if (nk === old) return closeModal();
+  try {
+    await mutateKeys(keys => {
+      if (keys.some(x => x.key === nk)) throw new Error("Key itu sudah ada");
+      const k = keys.find(x => x.key === old); if (!k) throw new Error("Key tidak ditemukan");
+      k.key = nk;
+    });
+    closeModal(); toast("Key diganti");
+  } catch (e) { toast(e.message, true); }
+}
+
+async function deleteKey(key) {
+  if (!confirm("Hapus key " + key + "?")) return;
+  try { await mutateKeys(keys => { const i = keys.findIndex(x => x.key === key); if (i >= 0) keys.splice(i, 1); }); toast("Key dihapus"); }
+  catch (e) { toast(e.message, true); }
+}
+async function deleteExpired() {
+  try { await mutateKeys(keys => { for (let i = keys.length - 1; i >= 0; i--) if (keys[i].exp <= nowSec()) keys.splice(i, 1); }); toast("Key expired dihapus"); }
+  catch (e) { toast(e.message, true); }
+}
+async function deleteAllKeys() {
+  if (!confirm("Hapus SEMUA key? Semua pemain pakai key akan keluar saat execute ulang.")) return;
+  try { await mutateKeys(keys => keys.splice(0, keys.length)); toast("Semua key dihapus"); }
+  catch (e) { toast(e.message, true); }
+}
+
+// ---------- USERS ----------
+async function addUser() {
+  const u = $("newUser").value.trim();
+  if (!u) return;
+  try {
+    await mutateUsers(list => {
+      if (list.some(x => x.toLowerCase() === u.toLowerCase())) throw new Error("Sudah ada");
+      list.push(u);
+    });
+    $("newUser").value = ""; toast("User ditambahkan");
+  } catch (e) { toast(e.message, true); }
+}
+async function removeUser(u) {
+  if (!confirm("Cabut akses " + u + "?")) return;
+  try { await mutateUsers(list => { const i = list.indexOf(u); if (i >= 0) list.splice(i, 1); }); toast("Akses dicabut"); }
+  catch (e) { toast(e.message, true); }
+}
+
+// ---------- RENDER ----------
+function render() {
+  $("setupCard").classList.add("hide");
+  $("panel").classList.remove("hide");
+  const t = nowSec();
+  const active = S.keys.filter(k => k.exp > t).length;
+  $("stActive").textContent = active;
+  $("stExp").textContent = S.keys.length - active;
+  $("stUsers").textContent = S.users.length;
+  $("keyUrl").textContent = `https://gist.githubusercontent.com/${S.owner}/${S.gistId}/raw/keys.json`;
+  $("wlUrl").textContent = `https://gist.githubusercontent.com/${S.owner}/${S.gistId}/raw/whitelist.txt`;
+  $("gid").textContent = S.gistId;
+
+  const kl = $("keyList"); kl.innerHTML = "";
+  const sorted = [...S.keys].sort((a, b) => b.exp - a.exp);
+  if (!sorted.length) kl.append(el("p", "mut", "Belum ada key."));
+  sorted.forEach(k => {
+    const item = el("div", "item");
+    const top = el("div", "itop");
+    top.append(el("div", "kcode", k.key));
+    const badge = el("span", "badge"); badge.dataset.exp = k.exp;
+    top.append(badge);
+    item.append(top);
+    const info = (k.note ? k.note + " | " : "") + "Habis: " + new Date(k.exp * 1000).toLocaleString();
+    item.append(el("div", "mut", info));
+    const acts = el("div", "acts");
+    const bc = el("button", "ghost sm", "Copy"); bc.onclick = () => copyText(k.key);
+    const bt = el("button", "sm", "Waktu"); bt.onclick = () => openModal(k.key);
+    const bd = el("button", "bad sm", "Hapus"); bd.onclick = () => deleteKey(k.key);
+    acts.append(bc, bt, bd); item.append(acts);
+    kl.append(item);
+  });
+
+  const ul = $("users"); ul.innerHTML = "";
+  if (!S.users.length) ul.append(el("p", "mut", "Belum ada user."));
+  S.users.forEach(u => {
+    const row = el("div", "user");
+    row.append(el("span", "", u));
+    const b = el("button", "bad sm", "Cabut"); b.onclick = () => removeUser(u);
+    row.append(b); ul.append(row);
+  });
+  tick();
+}
+function tick() {
+  const t = nowSec();
+  document.querySelectorAll("[data-exp]").forEach(b => {
+    const left = parseInt(b.dataset.exp) - t;
+    b.textContent = fmtLeft(left);
+    b.className = "badge" + (left <= 0 ? " exp" : left < 3600 ? " low" : "");
+  });
+}
+setInterval(tick, 1000);
+
+
+// ==================== AUTO KEY / WEBHOOK ====================
+const CFG_DESC = "Polion Hub CONFIG (jangan dihapus)";
+const HOOK_RE = /^https:\/\/(?:ptb\.|canary\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+(?:\?.*)?$/;
+
+// --- fungsi murni (dipakai juga di workflow GitHub Actions) ---
+function randKey() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const a = new Uint32Array(10); crypto.getRandomValues(a);
+  const s = Array.from(a, n => chars[n % chars.length]).join("");
+  return "POL-" + s.slice(0, 5) + "-" + s.slice(5);
+}
+function fmtDur(sec) {
+  if (sec % 86400 === 0) return (sec / 86400) + " hari";
+  if (sec % 3600 === 0) return (sec / 3600) + " jam";
+  if (sec % 60 === 0) return (sec / 60) + " menit";
+  return sec + " detik";
+}
+function buildPayloads(hook, key, exp, durLabel) {
+  function sub(t) {
+    return String(t || "").split("{key}").join(key).split("{duration}").join(durLabel)
+      .split("{expR}").join("<t:" + exp + ":R>").split("{expF}").join("<t:" + exp + ":F>");
+  }
+  const mode = hook.mode || "both";
+  const parts = [];
+  const head = sub(hook.header);
+  if (head) parts.push(head);
+  parts.push(mode === "mobile" ? "`" + key + "`" : "```\n" + key + "\n```");
+  [hook.l1, hook.l2, hook.l3].forEach(function (l) { const v = sub(l); if (v) parts.push(v); });
+  const texts = [parts.join("\n").slice(0, 1990)];
+  if (mode !== "pc") texts.push(key);
+  return texts.map(function (c) {
+    const p = { content: c, username: hook.name || "Polion Hub", allowed_mentions: { parse: [] } };
+    if (hook.avatar) p.avatar_url = hook.avatar;
+    return p;
+  });
+}
+async function postHook(url, payloads) {
+  for (let i = 0; i < payloads.length; i++) {
+    for (let t = 0; t < 3; t++) {
+      const r = await fetch(url + (url.includes("?") ? "&" : "?") + "wait=false", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payloads[i])
+      });
+      if (r.status === 429) {
+        let ra = 1; try { ra = (await r.json()).retry_after || 1; } catch (e) {}
+        await new Promise(function (x) { setTimeout(x, ra * 1000 + 200); });
+        continue;
+      }
+      if (!r.ok) throw new Error("Webhook " + r.status + ": " + (await r.text()).slice(0, 100));
+      break;
+    }
+    await new Promise(function (x) { setTimeout(x, 700); });
+  }
+}
+
+// --- config ---
+function defaultCfg() {
+  return {
+    keysGistId: "",
+    auto: { on: false, durValue: 24, durUnit: 3600, empty: "stop", cleanExpired: true, used: [], pending: "", lastRun: 0, lastKey: "", lastError: "" },
+    hook: { url: "", name: "Polion Hub", avatar: "", mode: "both",
+      header: "# Polion Hub - Key Baru",
+      l1: "**Berlaku {duration}**, habis {expR}",
+      l2: "Salin key di atas, lalu paste di script",
+      l3: "-# Key diganti otomatis tiap {duration}" },
+    templates: []
+  };
+}
+function mergeCfg(c) {
+  const d = defaultCfg();
+  return { keysGistId: c.keysGistId || "", auto: { ...d.auto, ...(c.auto || {}) }, hook: { ...d.hook, ...(c.hook || {}) }, templates: Array.isArray(c.templates) ? c.templates : [] };
+}
+S.cfg = defaultCfg(); S.cfgGistId = ""; let lastField = null;
+
+async function loadConfig() {
+  const list = await gh("/gists?per_page=100");
+  const found = list.find(g => g.description === CFG_DESC);
+  if (found) {
+    S.cfgGistId = found.id;
+    const g = await gh("/gists/" + found.id);
+    try { S.cfg = mergeCfg(JSON.parse(await fileText(g.files["config.json"]))); } catch { S.cfg = defaultCfg(); }
+  } else { S.cfgGistId = ""; S.cfg = defaultCfg(); }
+  $("sStock").value = "";
+  if (found) { const g = await gh("/gists/" + found.id); $("sStock").value = parseStock(await fileText(g.files["filekey.txt"])).join("\n"); }
+  fillAuto();
+}
+async function saveConfig() {
+  S.cfg.keysGistId = S.gistId;
+  const content = JSON.stringify(S.cfg, null, 1);
+  if (!S.cfgGistId) {
+    const g = await gh("/gists", { method: "POST", body: JSON.stringify({ description: CFG_DESC, public: false, files: { "config.json": { content } } }) });
+    S.cfgGistId = g.id;
+  } else {
+    await gh("/gists/" + S.cfgGistId, { method: "PATCH", body: JSON.stringify({ files: { "config.json": { content } } }) });
+  }
+}
+
+// --- form <-> cfg ---
+function fillAuto() {
+  const a = S.cfg.auto, h = S.cfg.hook;
+  $("aOn").checked = !!a.on;
+  $("aDurV").value = a.durValue; $("aDurU").value = String(a.durUnit); $("aEmpty").value = a.empty;
+  $("aClean").checked = a.cleanExpired !== false;
+  $("hUrl").value = h.url; $("hName").value = h.name; $("hAvatar").value = h.avatar; $("hMode").value = h.mode;
+  $("hHead").value = h.header; $("hL1").value = h.l1; $("hL2").value = h.l2; $("hL3").value = h.l3;
+  renderPreview(); renderTpl(); renderAutoStatus();
+  $("yamlBox").textContent = genYaml();
+}
+function readForm() {
+  const a = S.cfg.auto, h = S.cfg.hook;
+  a.on = $("aOn").checked; a.empty = $("aEmpty").value;
+  a.durValue = parseFloat($("aDurV").value) || 24; a.durUnit = parseInt($("aDurU").value);
+  a.cleanExpired = $("aClean").checked;
+  h.url = $("hUrl").value.trim(); h.name = $("hName").value.trim(); h.avatar = $("hAvatar").value.trim(); h.mode = $("hMode").value;
+  h.header = $("hHead").value; h.l1 = $("hL1").value; h.l2 = $("hL2").value; h.l3 = $("hL3").value;
+}
+const durSecOf = () => Math.max(60, Math.round(S.cfg.auto.durValue * S.cfg.auto.durUnit));
+async function saveAuto() {
+  try {
+    readForm();
+    const h = S.cfg.hook, a = S.cfg.auto;
+    if (h.url && !HOOK_RE.test(h.url)) return toast("Webhook URL tidak valid", true);
+    if (a.on && !h.url) return toast("Isi webhook URL dulu", true);
+    await saveConfig();
+    fillAuto(); toast("Pengaturan disimpan");
+  } catch (e) { toast(e.message, true); }
+}
+async function testHook() {
+  readForm();
+  const h = S.cfg.hook;
+  if (!HOOK_RE.test(h.url)) return toast("Webhook URL tidak valid", true);
+  try {
+    const exp = nowSec() + durSecOf();
+    await postHook(h.url, buildPayloads(h, "POL-TEST1-00000", exp, fmtDur(durSecOf())));
+    toast("Tes terkirim ke Discord");
+  } catch (e) { toast(e.message, true); }
+}
+const parseStock = t => [...new Set(String(t || "").split(/\r?\n/).map(x => x.trim()).filter(x => x && x[0] !== "#"))];
+const stockFile = list => ({ content: "# stok key Polion Hub\n" + list.join("\n") + "\n" });
+
+// dipakai panel dan workflow GitHub Actions
+async function runAuto(cfgId, force) {
+  const cg = await gh("/gists/" + cfgId);
+  const cfg = JSON.parse(cg.files["config.json"].content);
+  const a = cfg.auto || {}, hook = cfg.hook || {};
+  if (!force && !a.on) return "Auto mati.";
+  if (!cfg.keysGistId) throw new Error("keysGistId kosong, simpan pengaturan di panel.");
+  const kg = await gh("/gists/" + cfg.keysGistId);
+  let keys = kg.files["keys.json"] ? JSON.parse(kg.files["keys.json"].content).keys || [] : [];
+  const t = Math.floor(Date.now() / 1000);
+  let cur = keys.filter(k => k.note === "auto" && k.exp > t).sort((x, y) => y.exp - x.exp)[0];
+  const retry = !!cur && a.pending === cur.key;
+  if (cur && !retry && !force) return "Key auto masih aktif.";
+  const files = {};
+  const saveCfg = () => { files["config.json"] = { content: JSON.stringify(cfg, null, 1) }; return gh("/gists/" + cfgId, { method: "PATCH", body: JSON.stringify({ files }) }); };
+  if (force || !retry) {
+    const used = a.used || [];
+    const stock = parseStock(cg.files["filekey.txt"] && cg.files["filekey.txt"].content)
+      .filter(k => !used.includes(k) && !keys.some(x => x.key === k));
+    let key = stock.shift();
+    if (!key && a.empty === "random") key = randKey();
+    if (!key) { a.lastError = "Stok habis"; await saveCfg(); return "Stok habis, isi filekey.txt dulu."; }
+    cur = { key, exp: t + Math.max(60, Math.round((a.durValue || 24) * (a.durUnit || 3600))), created: t, note: "auto" };
+    if (a.cleanExpired !== false) keys = keys.filter(k => k.exp > t);
+    keys.push(cur);
+    await gh("/gists/" + cfg.keysGistId, { method: "PATCH", body: JSON.stringify({ files: { "keys.json": { content: JSON.stringify({ keys }, null, 1) } } }) });
+    a.used = used.concat(key).slice(-500); a.pending = key; a.lastKey = key; a.lastRun = t;
+    files["filekey.txt"] = stockFile(stock);
+    await saveCfg();
+  }
+  try {
+    if (!HOOK_RE.test(hook.url || "")) throw new Error("Webhook URL tidak valid");
+    await postHook(hook.url, buildPayloads(hook, cur.key, cur.exp, fmtDur(cur.exp - cur.created)));
+    a.pending = ""; a.lastError = "";
+  } catch (e) { a.lastError = String(e.message || e).slice(0, 200); }
+  await saveCfg();
+  return a.lastError ? "Key dibuat, webhook gagal: " + a.lastError : "Key terkirim: " + cur.key;
+}
+
+async function writeStock(list) {
+  if (!S.cfgGistId) await saveConfig();
+  const g = await gh("/gists/" + S.cfgGistId);
+  const used = JSON.parse(g.files["config.json"].content).auto.used || [];
+  const clean = list.filter(k => !used.includes(k));
+  await gh("/gists/" + S.cfgGistId, { method: "PATCH", body: JSON.stringify({ files: { "filekey.txt": stockFile(clean) } }) });
+  $("sStock").value = clean.join("\n"); renderAutoStatus();
+  return list.length - clean.length;
+}
+async function saveStock() {
+  try {
+    const skip = await writeStock(parseStock($("sStock").value));
+    toast("Stok disimpan" + (skip ? ", " + skip + " key bekas dilewati" : ""));
+  } catch (e) { toast(e.message, true); }
+}
+function addStock(list) {
+  $("sStock").value = parseStock($("sStock").value + "\n" + list.join("\n")).join("\n");
+  toast("Ditambahkan, klik Simpan stok"); renderAutoStatus();
+}
+function genStock() { addStock(Array.from({ length: 10 }, randKey)); }
+$("sFile").addEventListener("change", async e => {
+  const f = e.target.files[0]; if (f) addStock(parseStock(await f.text()));
+  e.target.value = "";
+});
+
+async function sendNow() {
+  if (!confirm("Ambil key berikutnya dan kirim ke Discord sekarang?")) return;
+  try {
+    readForm(); await saveConfig();
+    const msg = await runAuto(S.cfgGistId, true);
+    await load(); await loadConfig(); toast(msg);
+  } catch (e) { toast(e.message, true); }
+}
+
+// --- status ---
+function renderAutoStatus() {
+  const a = S.cfg.auto, t = nowSec();
+  const cur = S.keys.filter(k => k.note === "auto" && k.exp > t).sort((x, y) => y.exp - x.exp)[0];
+  const p = [a.on ? "Auto ON" : "Auto mati", "Stok di kotak: " + parseStock($("sStock").value).length + " key"];
+  p.push(cur ? "Aktif: " + cur.key + " | sisa " + fmtLeft(cur.exp - t) : "Belum ada key auto aktif");
+  if (a.lastError) p.push("Error terakhir: " + a.lastError);
+  $("aStatus").textContent = p.join("\n");
+}
+setInterval(() => { if (!$("tab-auto").classList.contains("hide")) renderAutoStatus(); }, 1000);
+
+// --- toolbar format Discord ---
+function applyFmt(f) {
+  const t = lastField; if (!t) return toast("Ketuk kolom teks dulu", true);
+  const v = t.value, a = t.selectionStart, b = t.selectionEnd;
+  const wraps = { b: ["**", "**"], i: ["*", "*"], u: ["__", "__"], s: ["~~", "~~"], code: ["`", "`"], sp: ["||", "||"] };
+  const pre = { h1: "# ", h2: "## ", h3: "### ", small: "-# ", quote: "> " };
+  if (wraps[f]) {
+    const [l, r] = wraps[f];
+    t.value = v.slice(0, a) + l + v.slice(a, b) + r + v.slice(b);
+    t.selectionStart = a + l.length; t.selectionEnd = b + l.length;
+  } else {
+    const ls = v.lastIndexOf("\n", a - 1) + 1;
+    t.value = v.slice(0, ls) + pre[f] + v.slice(ls);
+    t.selectionStart = t.selectionEnd = a + pre[f].length;
+  }
+  t.focus(); renderPreview();
+}
+function insertPh(p) {
+  const t = lastField; if (!t) return toast("Ketuk kolom teks dulu", true);
+  const a = t.selectionStart, b = t.selectionEnd;
+  t.value = t.value.slice(0, a) + p + t.value.slice(b);
+  t.selectionStart = t.selectionEnd = a + p.length; t.focus(); renderPreview();
+}
+
+// --- preview (render markdown Discord sederhana) ---
+function tsFmt(n, f) {
+  const d = new Date(n * 1000);
+  if (f === "R") { const l = n - nowSec(); return l > 0 ? "dalam " + fmtLeft(l) : "sudah lewat"; }
+  if (f === "F") return d.toLocaleString();
+  return d.toLocaleTimeString();
+}
+function discordHTML(src) {
+  let s = String(src).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const blocks = [], inl = [];
+  s = s.replace(/```([\s\S]*?)```/g, (m, c) => { blocks.push(c.replace(/^\n|\n$/g, "")); return "\u0000B" + (blocks.length - 1) + "\u0000"; });
+  s = s.replace(/`([^`\n]+)`/g, (m, c) => { inl.push(c); return "\u0000I" + (inl.length - 1) + "\u0000"; });
+  const inline = t => t
+    .replace(/&lt;t:(\d+):([A-Za-z])&gt;/g, (m, n, f) => '<span class="ts">' + tsFmt(parseInt(n), f) + "</span>")
+    .replace(/\*\*([^*\n]+)\*\*/g, "<b>$1</b>").replace(/__([^_\n]+)__/g, "<u>$1</u>")
+    .replace(/~~([^~\n]+)~~/g, "<s>$1</s>").replace(/\|\|([^|\n]+)\|\|/g, '<span class="sp">$1</span>')
+    .replace(/\*([^*\n]+)\*/g, "<i>$1</i>");
+  let out = s.split("\n").map(line => {
+    let m;
+    if ((m = line.match(/^(#{1,3}) (.*)$/))) return '<div class="h' + m[1].length + '">' + inline(m[2]) + "</div>";
+    if ((m = line.match(/^-# (.*)$/))) return '<div class="small">' + inline(m[1]) + "</div>";
+    if ((m = line.match(/^&gt; (.*)$/))) return '<div class="quote">' + inline(m[1]) + "</div>";
+    return "<div>" + (inline(line) || "&nbsp;") + "</div>";
+  }).join("");
+  out = out.replace(/\u0000B(\d+)\u0000/g, (m, i) => "<pre>" + blocks[i] + "</pre>").replace(/\u0000I(\d+)\u0000/g, (m, i) => "<code>" + inl[i] + "</code>");
+  return out;
+}
+function renderPreview() {
+  const h = { name: $("hName").value.trim(), avatar: "", mode: $("hMode").value, header: $("hHead").value, l1: $("hL1").value, l2: $("hL2").value, l3: $("hL3").value };
+  const dur = Math.max(60, Math.round((parseFloat($("aDurV").value) || 24) * parseInt($("aDurU").value)));
+  const pl = buildPayloads(h, "POL-ABCDE-12345", nowSec() + dur, fmtDur(dur));
+  const box = $("preview"); box.innerHTML = "";
+  pl.forEach(p => {
+    const d = el("div", "dc");
+    d.append(el("div", "who", p.username));
+    const body = el("div"); body.innerHTML = discordHTML(p.content);
+    d.append(body); box.append(d);
+  });
+}
+
+// --- template ---
+function renderTpl() {
+  const box = $("tplList"); box.innerHTML = "";
+  if (!S.cfg.templates.length) box.append(el("p", "mut", "Belum ada template."));
+  S.cfg.templates.forEach((t, i) => {
+    const row = el("div", "tpl");
+    row.append(el("b", "", t.name));
+    const acts = el("div", "row"); acts.style.flex = "0 0 auto";
+    const l = el("button", "ghost sm", "Muat"); l.onclick = () => loadTpl(i);
+    const r = el("button", "warn sm", "Ganti"); r.onclick = () => overwriteTpl(i);
+    const d = el("button", "bad sm", "Hapus"); d.onclick = () => deleteTpl(i);
+    acts.append(l, r, d); row.append(acts); box.append(row);
+  });
+}
+function tplFromForm() { readForm(); const h = S.cfg.hook; return { header: h.header, l1: h.l1, l2: h.l2, l3: h.l3, mode: h.mode }; }
+async function persistTpl(msg) { try { await saveConfig(); renderTpl(); toast(msg); } catch (e) { toast(e.message, true); } }
+async function saveTpl() {
+  const name = $("tplName").value.trim(); if (!name) return toast("Isi nama template", true);
+  const i = S.cfg.templates.findIndex(t => t.name === name);
+  const data = { name, ...tplFromForm() };
+  if (i >= 0) { if (!confirm("Nama sudah ada, timpa?")) return; S.cfg.templates[i] = data; } else S.cfg.templates.push(data);
+  $("tplName").value = ""; await persistTpl("Template disimpan");
+}
+function loadTpl(i) {
+  const t = S.cfg.templates[i];
+  $("hHead").value = t.header; $("hL1").value = t.l1; $("hL2").value = t.l2; $("hL3").value = t.l3; $("hMode").value = t.mode || "both";
+  renderPreview(); toast("Template dimuat (klik Simpan pengaturan untuk pakai)");
+}
+async function overwriteTpl(i) {
+  if (!confirm("Ganti template \"" + S.cfg.templates[i].name + "\" dengan teks sekarang?")) return;
+  S.cfg.templates[i] = { name: S.cfg.templates[i].name, ...tplFromForm() }; await persistTpl("Template diganti");
+}
+async function deleteTpl(i) {
+  if (!confirm("Hapus template \"" + S.cfg.templates[i].name + "\"?")) return;
+  S.cfg.templates.splice(i, 1); await persistTpl("Template dihapus");
+}
+
+// --- workflow GitHub Actions (dibuat dari fungsi di atas) ---
+function genYaml() {
+  const main = `
+if (!globalThis.crypto) globalThis.crypto = require("crypto").webcrypto;
+const DESC = ${JSON.stringify(CFG_DESC)};
+const HOOK_RE = ${HOOK_RE.toString()};
+const H = { Authorization: "Bearer " + process.env.GIST_TOKEN, Accept: "application/vnd.github+json", "Content-Type": "application/json", "User-Agent": "polion-autokey" };
+const gh = async (p, o) => { const r = await fetch("https://api.github.com" + p, { ...(o || {}), headers: H }); if (!r.ok) throw new Error(p + " " + r.status + " " + (await r.text()).slice(0, 120)); return r.json(); };
+${randKey.toString()}
+${fmtDur.toString()}
+${buildPayloads.toString()}
+${postHook.toString()}
+const parseStock = ${parseStock.toString()};
+const stockFile = ${stockFile.toString()};
+${runAuto.toString()}
+(async () => {
+  const cg = (await gh("/gists?per_page=100")).find(g => g.description === DESC);
+  if (!cg) return console.log("Config gist belum ada. Simpan pengaturan di panel dulu.");
+  console.log((await runAuto(cg.id, false)).replace(/POL-[\\w-]+|: .*$/g, ""));
+})().catch(e => { console.error(e); process.exit(1); });
+`;
+  const ind = main.split("\n").map(l => "          " + l).join("\n");
+  return [
+    "name: Polion Auto Key",
+    "on:",
+    "  schedule:",
+    '    - cron: "*/5 * * * *"',
+    "  workflow_dispatch:",
+    "permissions: {}",
+    "concurrency: polion-autokey",
+    "jobs:",
+    "  run:",
+    "    runs-on: ubuntu-latest",
+    "    steps:",
+    "      - name: Auto key",
+    "        env:",
+    "          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}",
+    "        run: |",
+    "          node <<'POLION_EOF'",
+    ind.replace(/\s+$/, ""),
+    "          POLION_EOF",
+    ""
+  ].join("\n");
+}
+
+// --- event wiring ---
+document.querySelectorAll(".fmtf").forEach(f => {
+  f.addEventListener("focus", () => lastField = f);
+  f.addEventListener("input", renderPreview);
+});
+document.querySelectorAll("#fmtBar button").forEach(b => b.onclick = () => applyFmt(b.dataset.f));
+document.querySelectorAll("#phBar button").forEach(b => b.onclick = () => insertPh(b.dataset.p));
+["hMode", "hName", "aDurV", "aDurU", "sStock"].forEach(id => $(id).addEventListener("input", renderPreview));
+
+// ---------- UI ----------
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
+  ["keys", "users", "auto", "links"].forEach(n => $("tab-" + n).classList.toggle("hide", n !== b.dataset.tab));
+});
+PRESETS.forEach(([label, amt, unit]) => {
+  const c = el("button", "chip", label);
+  c.onclick = () => {
+    $("kAmount").value = amt; $("kUnit").value = String(unit);
+    document.querySelectorAll("#presets .chip").forEach(x => x.classList.toggle("on", x === c));
+  };
+  $("presets").append(c);
+});
+$("modal").addEventListener("click", e => { if (e.target.id === "modal") closeModal(); });
+
+(function init() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("polion_admin") || "null") || {};
+    S.token = CONFIG.token || saved.token || "";
+    S.gistId = CONFIG.gistId || saved.gistId || "";
+    $("token").value = S.token; $("gistId").value = S.gistId;
+    if (S.token && S.gistId) load().then(() => loadConfig()).catch(e => toast(e.message, true));
+  } catch {}
+})();
+</script>
+</body>
+</html>
